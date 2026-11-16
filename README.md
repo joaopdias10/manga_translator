@@ -10,7 +10,7 @@ O pipeline tem cinco etapas, executadas em sequência pelo `main.py`:
 
 | # | Etapa | O que faz | Ferramenta |
 |---|---|---|---|
-| 1 | Identificação | Localiza os balões de fala na página | YOLO (modelo próprio) |
+| 1 | Identificação | Localiza os balões de fala na página | YOLO26m (detector próprio, ENG/JP) |
 | 2 | Extração | Lê o texto de dentro de cada balão | Tesseract (inglês) / Manga-OCR (japonês) |
 | 3 | Tradução | Traduz a página inteira para o português, com contexto | GPT (OpenAI) / Google Tradutor |
 | 4 | Remoção | Apaga o texto original | Inpainting (preenchimento sólido ou LaMa) |
@@ -85,17 +85,23 @@ python main.py scr_manga/inputs/7.png   # outra página
 A página passada como argumento (ou a padrão) é processada e a versão traduzida
 sai em `scr_manga/outputs/`:
 
-- `resultado.jpg` — página com as caixas detectadas pelo YOLO (confere a etapa 1)
+- `resultado_yolo.png` — página com as caixas detectadas pelo YOLO (confere a etapa 1)
 - `pagina_limpa.png` — página só com o texto removido (confere a etapa 4)
-- `2.jpeg` — página final, traduzida e com o lettering
+- `resultado.png` — página final, traduzida e com o lettering
+
+As três saídas são gravadas em **PNG** (sem perda): preserva o traço, as retículas
+e o texto renderizado sem os artefatos que o JPEG criaria nas bordas de alto
+contraste — o que também evita degradar a imagem caso ela seja reprocessada.
 
 ## Detecção de balões
 
-O detector é um YOLO (ultralytics) treinado em um dataset próprio de páginas de
-mangá anotadas, com uma classe por idioma: `eng` (balão em inglês) e `jp` (balão
-em japonês). A classe de cada caixa é o que decide o motor de OCR na etapa 2. O
-`main.py` aponta para o run em uso (`train/runs/v1/best_lote12.pt`); para
-retreinar:
+O detector é um **YOLO26m** (ultralytics) treinado sobre um dataset próprio de
+cerca de 4.800 páginas de mangá anotadas (montado a partir do MangaDex e do
+Manga109s), com resolução de 1024 px e uma classe por idioma: `eng` (balão em
+inglês) e `jp` (balão em japonês). A classe de cada caixa é o que decide o motor
+de OCR na etapa 2. No conjunto de teste (títulos nunca vistos no treino) alcançou
+mAP50 0,975 e mAP50-95 0,854. O `main.py` aponta para o run em uso
+(`train/runs/final/best.pt`); para retreinar:
 
 ```bash
 cd train
