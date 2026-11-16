@@ -11,16 +11,17 @@ from translator.LLM_translator import translate_page
 from translator.translator import resumo, traduzir
 
 #uso: python main.py [imagem]
-ENTRADA = sys.argv[1] if len(sys.argv) > 1 else "scr_manga/inputs/example_original.jpg"
+ENTRADA = sys.argv[1] if len(sys.argv) > 1 else "scr_manga/inputs/6.png"
 
 #model = YOLO("train/runs/detect/train8/weights/best.pt") #pega o meu modelo treinado
-model = YOLO("train/runs/v1/best_lote12.pt") #pega o meu modelo v1 treinado
+#model = YOLO("train/runs/v1/best_lote12.pt") #pega o meu modelo v1 treinado
+model = YOLO("train/runs/final/best.pt") #pega o meu modelo final treinado
 #model = YOLO("scr_manga/weights_AymanKUMA/best.pt") #pega o modelo que achei na internet
 image = cv2.imread(ENTRADA) #carrega a imagem
 if image is None:
     sys.exit(f"nao consegui abrir {ENTRADA}")
 results = model(image) #passa a imagem pro modelo e recebe o resultado
-cv2.imwrite("scr_manga/outputs/resultado.jpg", results[0].plot()) #coloca a imagem resultante na pasta outputs
+cv2.imwrite("scr_manga/outputs/resultado_yolo.png", results[0].plot()) #coloca a imagem resultante na pasta outputs
 
 
 #etapa 4: remove o texto original de todas as caixas de uma vez.
@@ -68,5 +69,5 @@ for i, ((x1, y1, x2, y2), traducao) in enumerate(zip([c for c, _, _ in baloes], 
     cor, contorno = cores_para_fundo(info.get("fundo"), com_contorno=info["tipo"] == "arte")
     spell(draw, traducao, x1, y1, x2, y2, "font/KOMIKAX_.ttf", cor=cor, contorno=contorno) #Escreve na imagem
 
-image_pil.save("scr_manga/outputs/2.jpeg") #salva a imagem com as alterações
+image_pil.save("scr_manga/outputs/resultado.png") #salva a imagem com as alterações
 #print(resumo()) #de onde veio cada tradução
