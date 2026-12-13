@@ -276,8 +276,8 @@ def _anel(mascara, perto=2, longe=6):
     return k(longe) & ~k(perto)
 
 
-def classificar_regiao(recorte, mascara, tolerancia=12, cobertura_min=0.94,
-                       limite_bordas=0.05):
+def classificar_regiao(recorte, mascara, caixa_texto=None, tolerancia=12,
+                       cobertura_min=0.94, limite_bordas=0.05):
     """
     'balao' = fundo atras do texto e uniforme -> preencher com a cor resolve.
     'arte'  = ha desenho/screentone atras -> precisa de inpaint de verdade.
@@ -286,8 +286,20 @@ def classificar_regiao(recorte, mascara, tolerancia=12, cobertura_min=0.94,
     12 niveis da mediana, por canal), medido no anel ao redor das letras.
     Mais robusto que densidade de bordas: nao depende de limiar de Canny e
     nao confunde fundo claro texturizado com fundo chapado.
+
+    caixa_texto - (x1,y1,x2,y2) da deteccao, em coordenadas DO RECORTE.
+                  Quando informada, o anel e cortado nela: so importa o
+                  fundo que vai ser apagado. Em quadro de narracao estreito
+                  (texto ocupando quase todo o quadro) o anel vazava para a
+                  moldura e a pagina em volta, e um quadro preto chapado
+                  virava "arte" e ia para o LaMa a toa.
     """
     selecao = _anel(mascara)
+    if caixa_texto is not None:
+        x1, y1, x2, y2 = caixa_texto
+        dentro = np.zeros_like(selecao)
+        dentro[max(0, y1):y2, max(0, x1):x2] = True
+        selecao &= dentro
     amostra = recorte[selecao]
     if amostra.shape[0] < 64:
         return "arte"
@@ -591,7 +603,7 @@ def limpar_regiao(imagem, caixa, metodo="auto", margem=8, dilatacao=None):
                         "cobertura": 0.0,
                         "fundo": fundo_da_caixa(recorte, caixa_local)}
 
-    tipo = classificar_regiao(recorte, base)  # analisa pela mascara crua
+    tipo = classificar_regiao(recorte, base, caixa_local)  # analisa pela mascara crua
 
     if metodo == "auto":
         escolhido = "solido" if tipo == "balao" else "lama"
